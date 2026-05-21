@@ -42,15 +42,14 @@ document.getElementById('refresh').addEventListener('click', () => {
   });
 });
 
-// NEW: initialize checkbox state and wire up change handler
+document.addEventListener('DOMContentLoaded', renderPopupSchedule);
+
+// NEW: persist checkbox state and notify background on change
 chrome.storage.local.get(['showCountdown'], (data) => {
-  document.getElementById('countdown-toggle').checked = data.showCountdown !== false;
+  document.getElementById('countdown-toggle').checked = data.showCountdown === true;
 });
 
 document.getElementById('countdown-toggle').addEventListener('change', (e) => {
-  chrome.storage.local.set({ showCountdown: e.target.checked }, () => {
-    chrome.runtime.sendMessage({ action: "badgeModeChanged" });
-  });
+  chrome.storage.local.set({ showCountdown: e.target.checked });
+  chrome.runtime.sendMessage({ action: "badgeModeChanged" });
 });
-
-document.addEventListener('DOMContentLoaded', renderPopupSchedule);
