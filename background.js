@@ -10,50 +10,6 @@ function getLocalDateString(offsetDays = 0) {
   return `${year}-${month}-${day}`;
 }
 
-function getBellIdentifier(name) {
-  if (!name) return 'S';
-  const numbered = name.match(/bell\s*(\d)/i) || name.match(/period\s*(\d)/i);
-  if (numbered) {
-    const n = parseInt(numbered[1], 10);
-    if (n >= 1 && n <= 7) return String(n);
-  }
-  if (/connect/i.test(name)) return 'C';
-  return 'S';
-}
-
-function drawIconImageData(label, bgColor) {
-  const canvas = new OffscreenCanvas(128, 128);
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = bgColor;
-  const r = 24;
-  ctx.beginPath();
-  ctx.moveTo(r, 0);
-  ctx.lineTo(128 - r, 0);
-  ctx.quadraticCurveTo(128, 0, 128, r);
-  ctx.lineTo(128, 128 - r);
-  ctx.quadraticCurveTo(128, 128, 128 - r, 128);
-  ctx.lineTo(r, 128);
-  ctx.quadraticCurveTo(0, 128, 0, 128 - r);
-  ctx.lineTo(0, r);
-  ctx.quadraticCurveTo(0, 0, r, 0);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = `bold ${label.length > 1 ? 60 : 72}px Arial`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, 64, 66);
-
-  return ctx.getImageData(0, 0, 128, 128);
-}
-
-async function setActionIcon(label, bgColor) {
-  const imageData = drawIconImageData(label, bgColor);
-  await chrome.action.setIcon({ imageData: { 128: imageData } });
-}
-
 async function syncSmartPassSchedule() {
   const todayStr = getLocalDateString();
   const tomorrowStr = getLocalDateString(1);
@@ -85,7 +41,6 @@ async function syncSmartPassSchedule() {
     if (todayData?.period_agendas) {
       const cleanPeriods = todayData.period_agendas.map(p => ({
         name: p.long_name,
-        bellId: getBellIdentifier(p.long_name),
         start: p.start_time,
         end: p.end_time
       }));
@@ -95,13 +50,13 @@ async function syncSmartPassSchedule() {
     }
   } catch (error) {
     console.error("Automated background sync skipped:", error.message);
-    await setActionIcon('ERR', '#D32F2F');
-    chrome.action.setBadgeText({ text: '' });
+    chrome.action.setBadgeText({ text: "ERR" });
+    chrome.action.setBadgeBackgroundColor({ color: "#D32F2F" });
   }
 }
 
 async function updateVisualBadgeCountdown() {
-  const data = await chrome.storage.local.get(['currentDaySchedule', 'lastFetchedDate', 'showCountdown']);
+  const data = await chrome.storage.local.get(['currentDaySchedule', 'lastFetchedDate', 'showCountdown']); // NEW: showCountdown
   const todayStr = getLocalDateString();
 
   if (data.lastFetchedDate !== todayStr) {
@@ -110,7 +65,7 @@ async function updateVisualBadgeCountdown() {
   }
 
   const periods = data.currentDaySchedule || [];
-  const showCountdown = data.showCountdown !== false;
+  const showCountdown = data.showCountdown === true; // NEW: default OFF
   const now = new Date();
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -123,22 +78,22 @@ async function updateVisualBadgeCountdown() {
     const endTotal = endH * 60 + endM;
 
     if (currentMinutes >= startTotal && currentMinutes < endTotal) {
-      activePeriod = { bellId: period.bellId, remaining: endTotal - currentMinutes };
+      activePeriod = { name: period.name, remaining: endTotal - currentMinutes };
       break;
     }
   }
 
   if (activePeriod) {
-    await setActionIcon(activePeriod.bellId, '#388E3C');
+    // NEW: only show badge when user has opted in
     if (showCountdown) {
       chrome.action.setBadgeText({ text: String(activePeriod.remaining) });
-      chrome.action.setBadgeBackgroundColor({ color: '#1976D2' });
+      chrome.action.setBadgeBackgroundColor({ color: "#1976D2" });
     } else {
-      chrome.action.setBadgeText({ text: '' });
+      chrome.action.setBadgeText({ text: "" });
     }
   } else {
-    await setActionIcon('-', '#757575');
-    chrome.action.setBadgeText({ text: '' });
+    chrome.action.setBadgeText({ text: "-" });
+    chrome.action.setBadgeBackgroundColor({ color: "#757575" });
   }
 }
 
@@ -162,6 +117,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     syncSmartPassSchedule().then(() => sendResponse({ success: true }));
     return true;
   }
+  // NEW: re-render badge immediately when user toggles the checkbox
   if (request.action === "badgeModeChanged") {
     updateVisualBadgeCountdown().then(() => sendResponse({ success: true }));
     return true;
