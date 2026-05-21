@@ -30,10 +30,10 @@
       border-radius: 8px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.1);
       overflow: hidden;
-      position: relative;
+      position: relative; 
     }
     .period-row {
-      position: relative;
+      position: relative; 
       display: flex;
       flex-direction: row;
       justify-content: space-between;
@@ -42,19 +42,31 @@
       border-bottom: 1px solid #E5E5E7;
       font-size: 13px;
       color: #333333;
-      box-sizing: border-box;
+      box-sizing: border-box; 
     }
-    .period-row:last-child { border-bottom: none; }
-    .period-row.active { background-color: #E8F0FE; color: #1A73E8; }
-    .period-name { font-weight: 600; }
-    .time-slot { color: #6E6E73; font-size: 12px; }
-    .period-row.active .time-slot { color: #1A73E8; }
+    .period-row:last-child {
+      border-bottom: none;
+    }
+    .period-row.active {
+      background-color: #E8F0FE;
+      color: #1A73E8;
+    }
+    .period-name {
+      font-weight: 600;
+    }
+    .time-slot {
+      color: #6E6E73;
+      font-size: 12px;
+    }
+    .period-row.active .time-slot {
+      color: #1A73E8;
+    }
     .time-line {
       position: absolute;
       left: 0;
       right: 0;
       height: 2px;
-      background-color: #EA4335;
+      background-color: #EA4335; 
       z-index: 10;
       pointer-events: none;
     }
